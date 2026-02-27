@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuMind - 智能文档识别系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+        .sidebar-item { transition: all 0.3s ease; }
+        .sidebar-item:hover { background: rgba(59, 130, 246, 0.1); }
+        .sidebar-item.active { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
+        .status-badge { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        .progress-bar { transition: width 0.5s ease; }
+        .fade-in { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .glass-effect { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .gradient-text { background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .node-pulse { animation: nodePulse 2s infinite; }
+        @keyframes nodePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); } 50% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); } }
+        .tab-active { border-bottom: 2px solid #3b82f6; color: #3b82f6; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <!-- 登录页面 -->
+    <div id="loginPage" class="fixed inset-0 bg-gradient-to-br from-blue-600 via-blue-700 to-purple-800 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md mx-4">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-brain text-white text-2xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold gradient-text">DocuMind</h1>
+                <p class="text-gray-500 mt-2">智能文档识别系统</p>
+            </div>
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-3 top-3 text-gray-400"></i>
+                        <input type="text" value="admin" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-3 top-3 text-gray-400"></i>
+                        <input type="password" value="******" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-2 rounded-lg font-medium hover:shadow-lg transition-shadow">
+                    <i class="fas fa-sign-in-alt mr-2"></i>登录系统
+                </button>
+            </form>
+            <div class="mt-6 flex justify-between text-sm text-gray-500">
+                <label class="flex items-center cursor-pointer">
+                    <input type="checkbox" class="mr-2 rounded">记住我
+                </label>
+                <a href="#" class="text-blue-600 hover:underline">忘记密码？</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div id="mainApp" class="hidden">
+        <!-- 侧边栏 -->
+        <aside class="fixed left-0 top-0 h-full w-64 bg-white shadow-xl z-40">
+            <div class="p-6 border-b">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-brain text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg gradient-text">DocuMind</h1>
+                        <p class="text-xs text-gray-500">智能文档识别</p>
+                    </div>
+                </div>
+            </div>
+            <nav class="p-4 space-y-1">
+                <a href="#" onclick="showPage('dashboard')" class="sidebar-item active flex items-center space-x-3 px-4 py-3 rounded-lg" data-page="dashboard">
+                    <i class="fas fa-chart-line w-5"></i>
+                    <span>仪表盘</span>
+                </a>
+                <a href="#" onclick="showPage('tasks')" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600" data-page="tasks">
+                    <i class="fas fa-tasks w-5"></i>
+                    <span>任务管理</span>
+                    <span class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">12</span>
+                </a>
+                <a href="#" onclick="showPage('templates')" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600" data-page="templates">
+                    <i class="fas fa-file-code w-5"></i>
+                    <span>模板管理</span>
+                </a>
+                <a href="#" onclick="showPage('types')" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600" data-page="types">
+                    <i class="fas fa-tags w-5"></i>
+                    <span>业务类型</span>
+                </a>
+                <a href="#" onclick="showPage('monitor')" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600" data-page="monitor">
+                    <i class="fas fa-heartbeat w-5"></i>
+                    <span>系统监控</span>
+                    <span class="ml-auto w-2 h-2 bg-green-500 rounded-full node-pulse"></span>
+                </a>
+                <div class="pt-4 mt-4 border-t">
+                    <p class="px-4 text-xs font-semibold text-gray-400 uppercase mb-2">系统</p>
+                    <a href="#" onclick="showPage('settings')" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600" data-page="settings">
+                        <i class="fas fa-cog w-5"></i>
+                        <span>设置</span>
+                    </a>
+                    <a href="#" onclick="logout()" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600">
+                        <i class="fas fa-sign-out-alt w-5"></i>
+                        <span>退出登录</span>
+                    </a>
+                </div>
+            </nav>
+            <div class="absolute bottom-0 left-0 right-0 p-4 border-t">
+                <div class="flex items-center space-x-3">
+                    <img src="https://ui-avatars.com/api/?name=Admin&background=3b82f6&color=fff" class="w-10 h-10 rounded-full">
+                    <div class="flex-1">
+                        <p class="font-medium text-sm">系统管理员</p>
+                        <p class="text-xs text-gray-500">admin@documind.ai</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="ml-64 min-h-screen">
+            <!-- 顶部导航 -->
+            <header class="glass-effect sticky top-0 z-30 border-b px-8 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <h2 id="pageTitle" class="text-2xl font-bold text-gray-800">仪表盘</h2>
+                        <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm">
+                            <i class="fas fa-check-circle mr-1"></i>系统运行正常
+                        </span>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button onclick="createTask()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-plus mr-2"></i>创建任务
+                        </button>
+                        <div class="relative">
+                            <i class="fas fa-bell text-gray-600 text-xl cursor-pointer"></i>
+                            <span class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">3</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- 页面内容 -->
+            <div class="p-8">
+                <!-- 仪表盘页面 -->
+                <div id="dashboardPage" class="page-content fade-in">
+                    <!-- 统计卡片 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">今日任务</p>
+                                    <p class="text-3xl font-bold text-gray-800 mt-1">1,284</p>
+                                    <p class="text-green-500 text-sm mt-2"><i class="fas fa-arrow-up mr-1"></i>+23.5%</p>
+                                </div>
+                                <div class="w-14 h-14 bg-blue-100 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-tasks text-blue-600 text-2xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">处理中</p>
+                                    <p class="text-3xl font-bold text-gray-800 mt-1">42</p>
+                                    <p class="text-blue-500 text-sm mt-2"><i class="fas fa-clock mr-1"></i>平均 3.2分钟</p>
+                                </div>
+                                <div class="w-14 h-14 bg-yellow-100 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-spinner text-yellow-600 text-2xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">成功率</p>
+                                    <p class="text-3xl font-bold text-gray-800 mt-1">98.7%</p>
+                                    <p class="text-green-500 text-sm mt-2"><i class="fas fa-check mr-1"></i>+1.2%</p>
+                                </div>
+                                <div class="w-14 h-14 bg-green-100 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-check-circle text-green-600 text-2xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">队列等待</p>
+                                    <p class="text-3xl font-bold text-gray-800 mt-1">156</p>
+                                    <p class="text-gray-500 text-sm mt-2"><i class="fas fa-list mr-1"></i>预计 15分钟</p>
+                                </div>
+                                <div class="w-14 h-14 bg-purple-100 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-layer-group text-purple-600 text-2xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 图表区域 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between mb-6">
+                                <h3 class="font-semibold text-lg">任务处理趋势</h3>
+                                <select class="border rounded-lg px-3 py-1 text-sm">
+                                    <option>最近7天</option>
+                                    <option>最近30天</option>
+                                </select>
+                            </div>
+                            <canvas id="taskChart" height="100"></canvas>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="font-semibold text-lg mb-6">业务类型分布</h3>
+                            <canvas id="typeChart" height="200"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 实时任务列表 -->
+                    <div class="bg-white rounded-xl shadow-sm">
+                        <div class="p-6 border-b flex items-center justify-between">
+                            <h3 class="font-semibold text-lg">实时任务动态</h3>
+                            <span class="text-sm text-gray-500"><i class="fas fa-sync-alt fa-spin mr-1"></i>实时更新中</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">任务编号</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">来源系统</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">文件数</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">状态</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">进度</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">耗时</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y" id="realtimeTasks">
+                                    <!-- 动态生成 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 任务管理页面 -->
+                <div id="tasksPage" class="page-content hidden fade-in">
+                    <!-- 筛选栏 -->
+                    <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                        <div class="flex flex-wrap gap-4">
+                            <div class="flex-1 min-w-[200px]">
+                                <input type="text" placeholder="搜索任务编号或来源系统..." class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <select class="px-4 py-2 border rounded-lg">
+                                <option>全部状态</option>
+                                <option>待处理</option>
+                                <option>处理中</option>
+                                <option>已完成</option>
+                                <option>失败</option>
+                            </select>
+                            <select class="px-4 py-2 border rounded-lg">
+                                <option>全部来源</option>
+                                <option>ERP系统</option>
+                                <option>财务系统</option>
+                                <option>OA系统</option>
+                            </select>
+                            <input type="date" class="px-4 py-2 border rounded-lg">
+                            <button class="px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 任务列表 -->
+                    <div class="bg-white rounded-xl shadow-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">任务编号</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">来源系统</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">业务ID</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">文件数</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">状态</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">进度</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">创建时间</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y" id="taskList">
+                                    <!-- 动态生成 -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="p-4 border-t flex items-center justify-between">
+                            <span class="text-sm text-gray-500">显示 1-10 共 128 条</span>
+                            <div class="flex space-x-2">
+                                <button class="px-3 py-1 border rounded hover:bg-gray-50">上一页</button>
+                                <button class="px-3 py-1 bg-blue-600 text-white rounded">1</button>
+                                <button class="px-3 py-1 border rounded hover:bg-gray-50">2</button>
+                                <button class="px-3 py-1 border rounded hover:bg-gray-50">3</button>
+                                <button class="px-3 py-1 border rounded hover:bg-gray-50">下一页</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 任务详情页面 -->
+                <div id="taskDetailPage" class="page-content hidden fade-in">
+                    <button onclick="showPage('tasks')" class="mb-4 text-gray-600 hover:text-gray-800">
+                        <i class="fas fa-arrow-left mr-2"></i>返回列表
+                    </button>
+                    
+                    <!-- 任务概览 -->
+                    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <div class="flex items-center space-x-3 mb-2">
+                                    <h2 class="text-2xl font-bold" id="taskDetailTitle">任务 #TASK-20250226-001</h2>
+                                    <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm" id="taskDetailStatus">
+                                        <i class="fas fa-spinner fa-spin mr-1"></i>处理中
+                                    </span>
+                                </div>
+                                <p class="text-gray-500" id="taskDetailMeta">来源系统：ERP系统 | 业务ID：INV-2025-001 | 优先级：3</p>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="px-4 py-2 border rounded-lg hover:bg-gray-50">
+                                    <i class="fas fa-redo mr-2"></i>重试
+                                </button>
+                                <button class="px-4 py-2 border rounded-lg hover:bg-gray-50 text-red-600">
+                                    <i class="fas fa-times mr-2"></i>取消
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 grid grid-cols-4 gap-6" id="taskDetailStats">
+                            <div class="text-center">
+                                <p class="text-3xl font-bold text-gray-800" id="statTotal">1,250</p>
+                                <p class="text-gray-500 text-sm">文件总数</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-3xl font-bold text-green-600" id="statCompleted">1,180</p>
+                                <p class="text-gray-500 text-sm">已完成</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-3xl font-bold text-yellow-600" id="statProcessing">70</p>
+                                <p class="text-gray-500 text-sm">处理中</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-3xl font-bold text-red-600" id="statFailed">0</p>
+                                <p class="text-gray-500 text-sm">失败</p>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6">
+                            <div class="flex justify-between text-sm mb-2">
+                                <span>总体进度</span>
+                                <span class="font-semibold" id="taskDetailProgressText">94.4%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3">
+                                <div class="bg-gradient-to-r from-blue-500 to-purple-500 h-3 rounded-full progress-bar" id="taskDetailProgressBar" style="width: 94.4%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4 flex items-center text-sm text-gray-500">
+                            <i class="fas fa-clock mr-2"></i>
+                            <span id="taskDetailTime">开始时间：2025-02-26 09:15:32 | 预计完成：2025-02-26 10:45:00</span>
+                        </div>
+                    </div>
+
+                    <!-- 文件明细 -->
+                    <div class="bg-white rounded-xl shadow-sm">
+                        <div class="p-6 border-b">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-semibold text-lg">文件明细</h3>
+                                <div class="flex space-x-2">
+                                    <button class="px-3 py-1 text-sm border rounded hover:bg-gray-50">全部</button>
+                                    <button class="px-3 py-1 text-sm border rounded hover:bg-gray-50 bg-gray-100">已完成</button>
+                                    <button class="px-3 py-1 text-sm border rounded hover:bg-gray-50">处理中</button>
+                                    <button class="px-3 py-1 text-sm border rounded hover:bg-gray-50">失败</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">文件名</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">下载</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">OCR</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">提取</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">业务类型</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y" id="fileDetails">
+                                    <!-- 动态生成 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 模板管理页面 -->
+                <div id="templatesPage" class="page-content hidden fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <div class="flex space-x-2">
+                            <select class="px-4 py-2 border rounded-lg">
+                                <option>全部业务类型</option>
+                                <option>发票</option>
+                                <option>身份证</option>
+                                <option>营业执照</option>
+                                <option>合同</option>
+                            </select>
+                            <input type="text" placeholder="搜索模板..." class="px-4 py-2 border rounded-lg">
+                        </div>
+                        <button onclick="showModal('createTemplate')" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                            <i class="fas fa-plus mr-2"></i>新建模板
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="templateList">
+                        <!-- 模板卡片动态生成 -->
+                    </div>
+                </div>
+
+                <!-- 业务类型页面 -->
+                <div id="typesPage" class="page-content hidden fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <input type="text" placeholder="搜索业务类型..." class="px-4 py-2 border rounded-lg w-64">
+                        <button onclick="showModal('createType')" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                            <i class="fas fa-plus mr-2"></i>新建类型
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">类型名称</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">类型编码</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">业务领域</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">关键字数量</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">状态</th>
+                                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y" id="typeList">
+                                    <!-- 动态生成 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 系统监控页面 -->
+                <div id="monitorPage" class="page-content hidden fade-in">
+                    <!-- 节点状态 -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-semibold">Master 节点</h3>
+                                <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-sm">
+                                    <i class="fas fa-crown mr-1"></i>Leader
+                                </span>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">状态</span>
+                                    <span class="text-green-600 font-medium"><i class="fas fa-circle text-xs mr-1"></i>在线</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">IP地址</span>
+                                    <span>192.168.1.10</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">队列长度</span>
+                                    <span class="font-semibold">156</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">运行时间</span>
+                                    <span>15天 3小时</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-semibold">Worker-01</h3>
+                                <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-sm">运行中</span>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">状态</span>
+                                    <span class="text-green-600 font-medium"><i class="fas fa-circle text-xs mr-1"></i>在线</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">当前任务</span>
+                                    <span>8 / 20</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">CPU</span>
+                                    <span class="font-semibold">45%</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">内存</span>
+                                    <span>62%</span>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div class="bg-blue-500 h-2 rounded-full" style="width: 40%"></div>
+                </div>
+                                <p class="text-xs text-gray-500 mt-1">负载 40%</p>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-semibold">Worker-02</h3>
+                                <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-sm">运行中</span>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">状态</span>
+                                    <span class="text-green-600 font-medium"><i class="fas fa-circle text-xs mr-1"></i>在线</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">当前任务</span>
+                                    <span>12 / 20</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">CPU</span>
+                                    <span class="font-semibold">68%</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-500">内存</span>
+                                    <span>75%</span>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div class="bg-yellow-500 h-2 rounded-full" style="width: 60%"></div>
+                </div>
+                                <p class="text-xs text-gray-500 mt-1">负载 60%</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 实时监控图表 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="font-semibold text-lg mb-4">队列深度监控</h3>
+                            <canvas id="queueChart" height="150"></canvas>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="font-semibold text-lg mb-4">处理速度 (TPS)</h3>
+                            <canvas id="tpsChart" height="150"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 创建任务模态框 -->
+    <div id="createTaskModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b flex items-center justify-between">
+                <h3 class="text-xl font-semibold">创建识别任务</h3>
+                <button onclick="closeModal('createTask')" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">来源系统 <span class="text-red-500">*</span></label>
+                    <select class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option>ERP系统</option>
+                        <option>财务系统</option>
+                        <option>OA系统</option>
+                        <option>CRM系统</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">业务ID</label>
+                    <input type="text" placeholder="如：INV-2025-001" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">文件URL列表 <span class="text-red-500">*</span></label>
+                    <textarea rows="6" placeholder="每行一个URL，支持HTTP/HTTPS/SFTP&#10;示例：&#10;https://example.com/invoice1.pdf&#10;https://example.com/invoice2.jpg&#10;sftp://server.com/docs/file.zip" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 font-mono text-sm"></textarea>
+                    <p class="text-xs text-gray-500 mt-1">支持格式：JPG、PNG、BMP、TIFF、PDF、ZIP、RAR</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">优先级</label>
+                    <select class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="1">1 - 最高优先级</option>
+                        <option value="2">2 - 高优先级</option>
+                        <option value="3">3 - 较高优先级</option>
+                        <option value="5" selected>5 - 默认优先级</option>
+                        <option value="7">7 - 较低优先级</option>
+                        <option value="10">10 - 最低优先级</option>
+                    </select>
+                </div>
+            </div>
+            <div class="p-6 border-t flex justify-end space-x-3">
+                <button onclick="closeModal('createTask')" class="px-4 py-2 border rounded-lg hover:bg-gray-50">取消</button>
+                <button onclick="submitTask()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                    <i class="fas fa-paper-plane mr-2"></i>提交任务
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 查看结果模态框 -->
+    <div id="viewResultModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b flex items-center justify-between">
+                <h3 class="text-xl font-semibold">识别结果</h3>
+                <button onclick="closeModal('viewResult')" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-medium mb-3">原始图片</h4>
+                        <div class="border rounded-lg overflow-hidden bg-gray-100">
+                            <img src="https://via.placeholder.com/400x500/f3f4f6/666?text=Invoice+Preview" class="w-full">
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-medium mb-3">提取数据</h4>
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <table class="w-full text-sm">
+                                <tr class="border-b">
+                                    <td class="py-2 text-gray-500">发票号码</td>
+                                    <td class="py-2 font-medium">044002100311</td>
+                                </tr>
+                                <tr class="border-b">
+                                    <td class="py-2 text-gray-500">发票代码</td>
+                                    <td class="py-2 font-medium">011001900211</td>
+                                </tr>
+                                <tr class="border-b">
+                                    <td class="py-2 text-gray-500">开票日期</td>
+                                    <td class="py-2 font-medium">2025-02-20</td>
+                                </tr>
+                                <tr class="border-b">
+                                    <td class="py-2 text-gray-500">购买方</td>
+                                    <td class="py-2 font-medium">北京科技有限公司</td>
+                                </tr>
+                                <tr class="border-b">
+                                    <td class="py-2 text-gray-500">销售方</td>
+                                    <td class="py-2 font-medium">深圳电子有限公司</td>
+                                </tr>
+                                <tr class="border-b">
+                                    <td class="py-2 text-gray-500">金额合计</td>
+                                    <td class="py-2 font-medium text-red-600">¥ 12,580.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 text-gray-500">税率/税额</td>
+                                    <td class="py-2 font-medium">13% / ¥ 1,635.40</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="mt-4">
+                            <h4 class="font-medium mb-2">原始JSON</h4>
+                            <pre class="bg-gray-900 text-green-400 rounded-lg p-4 text-xs overflow-x-auto">{
+  "invoice_no": "044002100311",
+  "invoice_code": "011001900211",
+  "date": "2025-02-20",
+  "buyer": "北京科技有限公司",
+  "seller": "深圳电子有限公司",
+  "amount": 12580.00,
+  "tax_rate": 0.13,
+  "tax_amount": 1635.40,
+  "confidence": 0.98
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面切换
+        function showPage(page) {
+            // 更新侧边栏
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.classList.remove('active');
+                item.classList.add('text-gray-600');
+            });
+            document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+            document.querySelector(`[data-page="${page}"]`)?.classList.remove('text-gray-600');
+
+            // 隐藏所有页面
+            document.querySelectorAll('.page-content').forEach(p => p.classList.add('hidden'));
+            
+            // 显示目标页面
+            const pageMap = {
+                'dashboard': 'dashboardPage',
+                'tasks': 'tasksPage',
+                'taskDetail': 'taskDetailPage',
+                'templates': 'templatesPage',
+                'types': 'typesPage',
+                'monitor': 'monitorPage'
+            };
+            
+            const targetPage = document.getElementById(pageMap[page]);
+            if (targetPage) {
+                targetPage.classList.remove('hidden');
+            }
+
+            // 更新标题
+            const titles = {
+                'dashboard': '仪表盘',
+                'tasks': '任务管理',
+                'taskDetail': '任务详情',
+                'templates': '模板管理',
+                'types': '业务类型',
+                'monitor': '系统监控'
+            };
+            document.getElementById('pageTitle').textContent = titles[page] || '仪表盘';
+        }
+
+        // 登录
+        document.getElementById('loginForm')?.addEventListener('submit', function(e) {
+            e.preventDefault();
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            initCharts();
+            loadData();
+        });
+
+        function logout() {
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('loginPage').classList.remove('hidden');
+        }
+
+        // 模态框
+        function showModal(type) {
+            if (type === 'createTask') {
+                document.getElementById('createTaskModal').classList.remove('hidden');
+            }
+        }
+
+        function closeModal(type) {
+            if (type === 'createTask') {
+                document.getElementById('createTaskModal').classList.add('hidden');
+            } else if (type === 'viewResult') {
+                document.getElementById('viewResultModal').classList.add('hidden');
+            }
+        }
+
+        function createTask() {
+            document.getElementById('createTaskModal').classList.remove('hidden');
+        }
+
+        // 当前查看的任务ID
+        let currentTaskId = null;
+
+        // 生成任务编号
+        function generateTaskId() {
+            const now = new Date();
+            const dateStr = now.getFullYear() +
+                String(now.getMonth() + 1).padStart(2, '0') +
+                String(now.getDate()).padStart(2, '0');
+            const randomNum = String(Math.floor(Math.random() * 900) + 100).padStart(3, '0');
+            return `TASK-${dateStr}-${randomNum}`;
+        }
+
+        // 提交创建任务
+        function submitTask() {
+            // 获取表单数据
+            const sourceSystem = document.querySelector('#createTaskModal select').value;
+            const businessId = document.querySelector('#createTaskModal input[type="text"]').value || '-';
+            const priority = document.querySelectorAll('#createTaskModal select')[1]?.value || '5';
+            const urlTextarea = document.querySelector('#createTaskModal textarea');
+            const urls = urlTextarea.value.trim().split('\n').filter(url => url.trim());
+
+            if (urls.length === 0) {
+                alert('请至少输入一个文件URL');
+                return;
+            }
+
+            // 生成新任务ID
+            const newTaskId = generateTaskId();
+            currentTaskId = newTaskId;
+
+            // 创建任务数据对象
+            const newTask = {
+                id: newTaskId,
+                source: sourceSystem,
+                bizId: businessId,
+                files: urls.length,
+                status: 'pending',
+                progress: 0,
+                time: new Date().toLocaleString('zh-CN', {
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+                }).replace(/\//g, '-'),
+                priority: priority,
+                urls: urls
+            };
+
+            // 关闭弹窗并清空表单
+            closeModal('createTask');
+            urlTextarea.value = '';
+
+            // 显示提示
+            showToast(`任务创建成功！任务编号：${newTaskId}`);
+
+            // 加载任务详情并跳转
+            loadTaskDetail(newTask);
+        }
+
+        // 显示提示消息
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50 fade-in';
+            toast.innerHTML = `<i class="fas fa-check-circle mr-2"></i>${message}`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // 加载任务详情到页面
+        function loadTaskDetail(task) {
+            // 更新页面标题
+            document.getElementById('taskDetailTitle').textContent = `任务 #${task.id}`;
+
+            // 更新状态标签
+            const statusMap = {
+                'pending': { text: '待处理', class: 'bg-gray-100 text-gray-700', icon: 'fa-clock' },
+                'processing': { text: '处理中', class: 'bg-blue-100 text-blue-700', icon: 'fa-spinner fa-spin' },
+                'completed': { text: '已完成', class: 'bg-green-100 text-green-700', icon: 'fa-check' },
+                'failed': { text: '失败', class: 'bg-red-100 text-red-700', icon: 'fa-times' }
+            };
+            const s = statusMap[task.status] || statusMap['pending'];
+            document.getElementById('taskDetailStatus').className = `px-3 py-1 rounded-full text-sm ${s.class}`;
+            document.getElementById('taskDetailStatus').innerHTML = `<i class="fas ${s.icon} mr-1"></i>${s.text}`;
+
+            // 更新元信息
+            document.getElementById('taskDetailMeta').textContent =
+                `来源系统：${task.source} | 业务ID：${task.bizId || '-'} | 优先级：${task.priority}`;
+
+            // 更新统计数字
+            const total = task.files || 0;
+            const completed = task.status === 'completed' ? total : (task.status === 'processing' ? Math.floor(total * task.progress / 100) : 0);
+            const processing = task.status === 'processing' ? total - completed : 0;
+            const failed = task.status === 'failed' ? Math.floor(total * 0.1) : 0;
+
+            document.getElementById('statTotal').textContent = total.toLocaleString();
+            document.getElementById('statCompleted').textContent = completed.toLocaleString();
+            document.getElementById('statProcessing').textContent = processing.toLocaleString();
+            document.getElementById('statFailed').textContent = failed.toLocaleString();
+
+            // 更新进度条
+            const progress = task.progress || 0;
+            document.getElementById('taskDetailProgressText').textContent = `${progress}%`;
+            document.getElementById('taskDetailProgressBar').style.width = `${progress}%`;
+
+            // 更新时间信息
+            const startTime = task.time;
+            document.getElementById('taskDetailTime').textContent =
+                `开始时间：${startTime}${task.status === 'pending' ? ' | 等待处理' : ''}`;
+
+            // 生成文件明细（模拟）
+            generateFileDetails(task);
+
+            // 跳转到任务详情页
+            showPage('taskDetail');
+        }
+
+        // 生成文件明细数据
+        function generateFileDetails(task) {
+            const fileDetailsBody = document.getElementById('fileDetails');
+            if (!fileDetailsBody || !task.urls) return;
+
+            const statusIcon = (status) => {
+                const map = {
+                    'success': '<i class="fas fa-check-circle text-green-500 text-lg"></i>',
+                    'processing': '<i class="fas fa-spinner fa-spin text-blue-500 text-lg"></i>',
+                    'pending': '<i class="fas fa-clock text-gray-400 text-lg"></i>',
+                    'failed': '<i class="fas fa-times-circle text-red-500 text-lg"></i>'
+                };
+                return map[status] || status;
+            };
+
+            const fileDetailsHtml = task.urls.map((url, idx) => {
+                const fileName = url.split('/').pop() || `file_${idx + 1}`;
+                const ext = fileName.split('.').pop().toLowerCase();
+                const isPdf = ext === 'pdf';
+
+                // 根据任务状态决定文件处理状态
+                let downloadStatus = 'pending';
+                let ocrStatus = 'pending';
+                let extractStatus = 'pending';
+
+                if (task.status === 'completed') {
+                    downloadStatus = 'success';
+                    ocrStatus = 'success';
+                    extractStatus = 'success';
+                } else if (task.status === 'processing') {
+                    downloadStatus = 'success';
+                    ocrStatus = idx < 2 ? 'success' : (idx === 2 ? 'processing' : 'pending');
+                    extractStatus = idx < 1 ? 'success' : (idx === 1 ? 'processing' : 'pending');
+                }
+
+                return `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4">
+                        <div class="flex items-center">
+                            <i class="fas fa-file-${isPdf ? 'pdf text-red-500' : 'image text-blue-500'} mr-3"></i>
+                            <span>${fileName}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4">${statusIcon(downloadStatus)}</td>
+                    <td class="px-6 py-4">${statusIcon(ocrStatus)}</td>
+                    <td class="px-6 py-4">${statusIcon(extractStatus)}</td>
+                    <td class="px-6 py-4">
+                        ${extractStatus === 'success' ? `<span class="px-2 py-1 bg-purple-100 text-purple-700 rounded text-xs">${task.source}</span>` : '-'}
+                    </td>
+                    <td class="px-6 py-4">
+                        <button class="text-blue-600 hover:text-blue-800 mr-2" title="查看原图"><i class="fas fa-image"></i></button>
+                        ${extractStatus === 'success' ? `<button onclick="viewResult(${idx})" class="text-green-600 hover:text-green-800" title="查看结果"><i class="fas fa-file-alt"></i></button>` : ''}
+                    </td>
+                </tr>`;
+            }).join('');
+
+            fileDetailsBody.innerHTML = fileDetailsHtml;
+        }
+
+        function viewResult(fileId) {
+            document.getElementById('viewResultModal').classList.remove('hidden');
+        }
+
+        function viewTaskDetail(taskId) {
+            // 从任务列表中查找任务数据（模拟）
+            const taskList = [
+                { id: 'TASK-20250226-001', source: 'ERP系统', bizId: 'INV-001', files: 1250, status: 'processing', progress: 94.4, time: '2025-02-26 09:15:32', priority: 3 },
+                { id: 'TASK-20250226-002', source: '财务系统', bizId: 'FIN-002', files: 86, status: 'completed', progress: 100, time: '2025-02-26 08:30:15', priority: 5 },
+                { id: 'TASK-20250226-003', source: 'OA系统', bizId: null, files: 24, status: 'completed', progress: 100, time: '2025-02-26 08:15:00', priority: 5 },
+                { id: 'TASK-20250226-004', source: 'ERP系统', bizId: 'INV-003', files: 520, status: 'failed', progress: 45, time: '2025-02-26 07:45:22', priority: 3 },
+                { id: 'TASK-20250226-005', source: 'CRM系统', bizId: 'CRM-001', files: 156, status: 'pending', progress: 0, time: '2025-02-26 07:30:00', priority: 5 }
+            ];
+
+            const task = taskList.find(t => t.id === taskId);
+            if (task) {
+                currentTaskId = taskId;
+                loadTaskDetail(task);
+            } else {
+                showToast('任务不存在或已被删除');
+            }
+        }
+
+        // 模拟数据
+        function loadData() {
+            // 实时任务
+            const realtimeTasks = [
+                { id: 'TASK-001', source: 'ERP系统', files: 150, status: 'processing', progress: 75, time: '2分30秒' },
+                { id: 'TASK-002', source: '财务系统', files: 80, status: 'completed', progress: 100, time: '4分15秒' },
+                { id: 'TASK-003', source: 'OA系统', files: 200, status: 'pending', progress: 0, time: '-' },
+                { id: 'TASK-004', source: 'CRM系统', files: 50, status: 'processing', progress: 45, time: '1分20秒' },
+                { id: 'TASK-005', source: 'ERP系统', files: 300, status: 'failed', progress: 30, time: '5分00秒' }
+            ];
+
+            const realtimeHtml = realtimeTasks.map(task => {
+                const statusMap = {
+                    'processing': { text: '处理中', class: 'bg-blue-100 text-blue-700', icon: 'fa-spinner fa-spin' },
+                    'completed': { text: '已完成', class: 'bg-green-100 text-green-700', icon: 'fa-check' },
+                    'pending': { text: '待处理', class: 'bg-gray-100 text-gray-700', icon: 'fa-clock' },
+                    'failed': { text: '失败', class: 'bg-red-100 text-red-700', icon: 'fa-times' }
+                };
+                const s = statusMap[task.status];
+                return `<tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 font-medium">${task.id}</td>
+                    <td class="px-6 py-4">${task.source}</td>
+                    <td class="px-6 py-4">${task.files}</td>
+                    <td class="px-6 py-4"><span class="px-2 py-1 rounded-full text-xs ${s.class}"><i class="fas ${s.icon} mr-1"></i>${s.text}</span></td>
+                    <td class="px-6 py-4">
+                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                            <div class="bg-blue-500 h-2 rounded-full" style="width: ${task.progress}%"></div>
+                        </div>
+                        <span class="text-xs text-gray-500">${task.progress}%</span>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-500">${task.time}</td>
+                </tr>`;
+            }).join('');
+            document.getElementById('realtimeTasks').innerHTML = realtimeHtml;
+
+            // 任务列表
+            const taskList = [
+                { id: 'TASK-20250226-001', source: 'ERP系统', bizId: 'INV-001', files: 1250, status: 'processing', progress: 94.4, time: '2025-02-26 09:15:32' },
+                { id: 'TASK-20250226-002', source: '财务系统', bizId: 'FIN-002', files: 86, status: 'completed', progress: 100, time: '2025-02-26 08:30:15' },
+                { id: 'TASK-20250226-003', source: 'OA系统', bizId: null, files: 24, status: 'completed', progress: 100, time: '2025-02-26 08:15:00' },
+                { id: 'TASK-20250226-004', source: 'ERP系统', bizId: 'INV-003', files: 520, status: 'failed', progress: 45, time: '2025-02-26 07:45:22' },
+                { id: 'TASK-20250226-005', source: 'CRM系统', bizId: 'CRM-001', files: 156, status: 'pending', progress: 0, time: '2025-02-26 07:30:00' }
+            ];
+
+            const taskListHtml = taskList.map(task => {
+                const statusMap = {
+                    'processing': { text: '处理中', class: 'bg-blue-100 text-blue-700' },
+                    'completed': { text: '已完成', class: 'bg-green-100 text-green-700' },
+                    'pending': { text: '待处理', class: 'bg-gray-100 text-gray-700' },
+                    'failed': { text: '失败', class: 'bg-red-100 text-red-700' }
+                };
+                const s = statusMap[task.status];
+                return `<tr class="hover:bg-gray-50 cursor-pointer" onclick="viewTaskDetail('${task.id}')">
+                    <td class="px-6 py-4 font-medium text-blue-600">${task.id}</td>
+                    <td class="px-6 py-4">${task.source}</td>
+                    <td class="px-6 py-4 text-gray-500">${task.bizId || '-'}</td>
+                    <td class="px-6 py-4">${task.files}</td>
+                    <td class="px-6 py-4"><span class="px-2 py-1 rounded-full text-xs ${s.class}">${s.text}</span></td>
+                    <td class="px-6 py-4">
+                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                            <div class="bg-blue-500 h-2 rounded-full" style="width: ${task.progress}%"></div>
+                        </div>
+                        <span class="text-xs text-gray-500">${task.progress}%</span>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-500">${task.time}</td>
+                    <td class="px-6 py-4">
+                        <button class="text-blue-600 hover:text-blue-800 mr-2"><i class="fas fa-eye"></i></button>
+                        ${task.status === 'failed' ? '<button class="text-yellow-600 hover:text-yellow-800 mr-2"><i class="fas fa-redo"></i></button>' : ''}
+                        <button class="text-red-600 hover:text-red-800"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            }).join('');
+            document.getElementById('taskList').innerHTML = taskListHtml;
+
+            // 文件明细
+            const fileDetails = [
+                { name: 'invoice_001.pdf', download: 'success', ocr: 'success', extract: 'success', type: '增值税发票' },
+                { name: 'invoice_002.jpg', download: 'success', ocr: 'success', extract: 'processing', type: '增值税发票' },
+                { name: 'invoice_003.png', download: 'success', ocr: 'processing', extract: 'pending', type: '-' },
+                { name: 'contract_001.pdf', download: 'success', ocr: 'success', extract: 'success', type: '合同' },
+                { name: 'id_card_001.jpg', download: 'failed', ocr: 'pending', extract: 'pending', type: '-' }
+            ];
+
+            const statusIcon = (status) => {
+                const map = {
+                    'success': '<i class="fas fa-check-circle text-green-500 text-lg"></i>',
+                    'processing': '<i class="fas fa-spinner fa-spin text-blue-500 text-lg"></i>',
+                    'pending': '<i class="fas fa-clock text-gray-400 text-lg"></i>',
+                    'failed': '<i class="fas fa-times-circle text-red-500 text-lg"></i>'
+                };
+                return map[status] || status;
+            };
+
+            const fileDetailsHtml = fileDetails.map((file, idx) => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4">
+                        <div class="flex items-center">
+                            <i class="fas fa-file-${file.name.endsWith('pdf') ? 'pdf text-red-500' : 'image text-blue-500'} mr-3"></i>
+                            <span>${file.name}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4">${statusIcon(file.download)}</td>
+                    <td class="px-6 py-4">${statusIcon(file.ocr)}</td>
+                    <td class="px-6 py-4">${statusIcon(file.extract)}</td>
+                    <td class="px-6 py-4">
+                        ${file.type !== '-' ? `<span class="px-2 py-1 bg-purple-100 text-purple-700 rounded text-xs">${file.type}</span>` : '-'}
+                    </td>
+                    <td class="px-6 py-4">
+                        <button class="text-blue-600 hover:text-blue-800 mr-2" title="查看原图"><i class="fas fa-image"></i></button>
+                        ${file.extract === 'success' ? `<button onclick="viewResult(${idx})" class="text-green-600 hover:text-green-800" title="查看结果"><i class="fas fa-file-alt"></i></button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+            document.getElementById('fileDetails').innerHTML = fileDetailsHtml;
+
+            // 模板列表
+            const templates = [
+                { name: '增值税发票提取模板', type: '发票', fields: 12, status: true },
+                { name: '身份证提取模板', type: '身份证', fields: 8, status: true },
+                { name: '营业执照提取模板', type: '营业执照', fields: 15, status: true },
+                { name: '普通发票提取模板', type: '发票', fields: 10, status: false },
+                { name: '合同关键信息模板', type: '合同', fields: 20, status: true }
+            ];
+
+            const templateHtml = templates.map(t => `
+                <div class="bg-white rounded-xl shadow-sm p-6 card-hover border">
+                    <div class="flex items-start justify-between mb-4">
+                        <div>
+                            <h4 class="font-semibold text-lg">${t.name}</h4>
+                            <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs mt-2 inline-block">${t.type}</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" class="sr-only peer" ${t.status ? 'checked' : ''}>
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between text-sm text-gray-500 mb-4">
+                        <span><i class="fas fa-list-ul mr-1"></i>${t.fields} 个字段</span>
+                        <span><i class="fas fa-clock mr-1"></i>2025-02-20 更新</span>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="flex-1 px-3 py-2 border rounded-lg hover:bg-gray-50 text-sm">
+                            <i class="fas fa-edit mr-1"></i>编辑
+                        </button>
+                        <button class="flex-1 px-3 py-2 border rounded-lg hover:bg-gray-50 text-sm text-red-600">
+                            <i class="fas fa-trash mr-1"></i>删除
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('templateList').innerHTML = templateHtml;
+
+            // 业务类型列表
+            const types = [
+                { name: '增值税发票', code: 'VAT_INVOICE', domain: 'finance', keywords: 8, status: true },
+                { name: '身份证', code: 'ID_CARD', domain: 'identity', keywords: 6, status: true },
+                { name: '营业执照', code: 'BUSINESS_LICENSE', domain: 'commerce', keywords: 12, status: true },
+                { name: '银行对账单', code: 'BANK_STATEMENT', domain: 'finance', keywords: 10, status: true },
+                { name: '合同', code: 'CONTRACT', domain: 'commerce', keywords: 15, status: false }
+            ];
+
+            const domainMap = { 'finance': '财务', 'identity': '身份', 'commerce': '商务' };
+            const typeHtml = types.map(t => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 font-medium">${t.name}</td>
+                    <td class="px-6 py-4"><code class="bg-gray-100 px-2 py-1 rounded text-sm">${t.code}</code></td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-1 bg-gray-100 rounded text-xs">${domainMap[t.domain]}</span>
+                    </td>
+                    <td class="px-6 py-4">${t.keywords} 个</td>
+                    <td class="px-6 py-4">
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" class="sr-only peer" ${t.status ? 'checked' : ''}>
+                            <div class="w-9 h-5 bg-gray-200 peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                    </td>
+                    <td class="px-6 py-4">
+                        <button class="text-blue-600 hover:text-blue-800 mr-3"><i class="fas fa-edit"></i></button>
+                        <button class="text-red-600 hover:text-red-800"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+            document.getElementById('typeList').innerHTML = typeHtml;
+        }
+
+        // 初始化图表
+        function initCharts() {
+            // 任务趋势图
+            const taskCtx = document.getElementById('taskChart').getContext('2d');
+            new Chart(taskCtx, {
+                type: 'line',
+                data: {
+                    labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                    datasets: [{
+                        label: '创建任务',
+                        data: [1200, 1900, 1500, 2200, 1800, 1300, 1600],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: '完成任务',
+                        data: [1100, 1800, 1400, 2100, 1750, 1250, 1550],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'bottom' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            // 业务类型分布
+            const typeCtx = document.getElementById('typeChart').getContext('2d');
+            new Chart(typeCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['发票', '身份证', '营业执照', '合同', '其他'],
+                    datasets: [{
+                        data: [45, 20, 15, 12, 8],
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#6b7280']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+
+            // 队列深度图
+            const queueCtx = document.getElementById('queueChart')?.getContext('2d');
+            if (queueCtx) {
+                new Chart(queueCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['10:00', '10:05', '10:10', '10:15', '10:20', '10:25', '10:30'],
+                        datasets: [{
+                            label: 'Master队列',
+                            data: [150, 180, 160, 140, 120, 100, 85],
+                            borderColor: '#3b82f6',
+                            tension: 0.4
+                        }, {
+                            label: 'Worker-01',
+                            data: [20, 18, 15, 12, 10, 8, 6],
+                            borderColor: '#10b981',
+                            tension: 0.4
+                        }, {
+                            label: 'Worker-02',
+                            data: [18, 20, 18, 15, 12, 10, 8],
+                            borderColor: '#f59e0b',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: 'bottom' } },
+                        scales: { y: { beginAtZero: true } }
+                    }
+                });
+            }
+
+            // TPS图
+            const tpsCtx = document.getElementById('tpsChart')?.getContext('2d');
+            if (tpsCtx) {
+                new Chart(tpsCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['10:00', '10:05', '10:10', '10:15', '10:20', '10:25', '10:30'],
+                        datasets: [{
+                            label: '处理速度 (TPS)',
+                            data: [45, 52, 48, 55, 58, 62, 65],
+                            backgroundColor: '#3b82f6'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: 'bottom' } },
+                        scales: { y: { beginAtZero: true } }
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>
